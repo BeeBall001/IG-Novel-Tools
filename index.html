@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IG 4:5 小說輪播圖生成器 (離線手機/電腦通用版)</title>
+  <title>IG 4:5 小說輪播圖生成器 (1080×1350)</title>
   <style>
     :root {
       --bg: #121316;
@@ -11,8 +11,8 @@
       --border: #2c3038;
       --text: #e6e8ec;
       --muted: #949ba8;
-      --accent: #d94646;
-      --accent-hover: #b93535;
+      --accent: #c26b4e;
+      --accent-hover: #a8583e;
     }
 
     * { box-sizing: border-box; }
@@ -47,8 +47,8 @@
 
     .badge {
       font-size: 11px;
-      background: rgba(217, 70, 70, 0.18);
-      color: #ff7b7b;
+      background: rgba(194, 107, 78, 0.22);
+      color: #e8967b;
       padding: 3px 8px;
       border-radius: 4px;
       font-weight: 600;
@@ -123,6 +123,10 @@
       flex: 1;
     }
 
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
     .btn-secondary {
       background: #2a2e37;
       color: var(--text);
@@ -180,7 +184,7 @@
       padding: 5px 10px;
       font-size: 12px;
       background: #2a2e37;
-      color: #ff7b7b;
+      color: #e8967b;
     }
 
     @media (max-width: 820px) {
@@ -216,6 +220,7 @@
       <div class="field">
         <label>閱讀配色主題</label>
         <select id="theme">
+          <option value="lrtMist" selected>輕鐵晨霧（插畫同系粉藍＋磚紅）</option>
           <option value="dark">暗夜護眼（深炭灰底＋暖白字）</option>
           <option value="paper">紙本質感（暖米白底＋深墨字）</option>
           <option value="light">極簡純白（純白底＋黑字）</option>
@@ -259,7 +264,7 @@
 
   <div class="preview-area" id="previewSection">
     <div class="preview-header">
-      <span>預覽區（手機端若批次下載被攔截，可直接長按下方圖片「下載圖片」）</span>
+      <span>預覽區（手機端可直接長按下方圖片「下載圖片」存入相簿）</span>
       <span id="statusMsg">就緒</span>
     </div>
     <div class="grid" id="previewGrid"></div>
@@ -270,9 +275,34 @@
     const HEIGHT = 1350;
 
     const THEMES = {
-      dark: { bg: "#16171a", text: "#e4e6eb", muted: "#7c828d", accent: "#d94646", line: "#2b2e36" },
-      paper: { bg: "#f4f0e6", text: "#262420", muted: "#8a8275", accent: "#b83232", line: "#dfd9cc" },
-      light: { bg: "#ffffff", text: "#18191c", muted: "#8c919b", accent: "#c93636", line: "#e6e8ec" }
+      lrtMist: {
+        bg: "#f2f6f7",
+        text: "#2c2a30",
+        muted: "#7d7882",
+        accent: "#c26b4e",
+        line: "#d8e1e4"
+      },
+      dark: {
+        bg: "#16171a",
+        text: "#e4e6eb",
+        muted: "#7c828d",
+        accent: "#d94646",
+        line: "#2b2e36"
+      },
+      paper: {
+        bg: "#f4f0e6",
+        text: "#262420",
+        muted: "#8a8275",
+        accent: "#b83232",
+        line: "#dfd9cc"
+      },
+      light: {
+        bg: "#ffffff",
+        text: "#18191c",
+        muted: "#8c919b",
+        accent: "#c93636",
+        line: "#e6e8ec"
+      }
     };
 
     const FONTS = {
@@ -381,164 +411,11 @@
       ctx.fillStyle = t.bg;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      ctx.fillStyle = t.muted;
-      ctx.font = `500 24px ${FONTS.sans}`;
-      ctx.textBaseline = "top";
-      ctx.fillText(config.bookTitle || "連載小說", paddingX, 64);
-
-      if (pageIndex > 0 && config.chapterTitle) {
-        ctx.textAlign = "right";
-        ctx.fillText(config.chapterTitle, WIDTH - paddingX, 64);
-        ctx.textAlign = "left";
-      }
-
-      ctx.strokeStyle = t.line;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(paddingX, 108);
-      ctx.lineTo(WIDTH - paddingX, 108);
-      ctx.stroke();
-
-      let cursorY = 152;
-
-      if (pageIndex === 0 && config.chapterTitle) {
+      // 輕鐵晨霧主題專屬頂部細色帶裝飾（呼應插畫磚紅邊框）
+      if (config.theme === "lrtMist") {
         ctx.fillStyle = t.accent;
-        ctx.font = `700 22px ${FONTS.sans}`;
-        ctx.fillText("CHAPTER", paddingX, cursorY);
-        cursorY += 36;
-
-        ctx.fillStyle = t.text;
-        ctx.font = `700 46px ${fontName}`;
-        const titleLines = wrapTextLines(ctx, config.chapterTitle, contentWidth);
-        for (const line of titleLines) {
-          ctx.fillText(line, paddingX, cursorY);
-          cursorY += 62;
-        }
-
-        ctx.fillStyle = t.accent;
-        ctx.fillRect(paddingX, cursorY + 8, 64, 5);
-        cursorY += 48;
+        ctx.fillRect(0, 0, WIDTH, 10);
       }
-
-      const fSize = config.fontSize;
-      const lineHeight = Math.round(fSize * 1.72);
-      const paraSpacing = Math.round(fSize * 0.78);
-
-      ctx.fillStyle = t.text;
-      ctx.font = `400 ${fSize}px ${fontName}`;
-
-      for (const para of paragraphs) {
-        const lines = wrapTextLines(ctx, para, contentWidth);
-        for (const line of lines) {
-          if (cursorY + lineHeight > HEIGHT - 125) break;
-          ctx.fillText(line, paddingX, cursorY);
-          cursorY += lineHeight;
-        }
-        cursorY += paraSpacing;
-      }
-
-      ctx.strokeStyle = t.line;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(paddingX, HEIGHT - 106);
-      ctx.lineTo(WIDTH - paddingX, HEIGHT - 106);
-      ctx.stroke();
 
       ctx.fillStyle = t.muted;
-      ctx.font = `500 24px ${FONTS.sans}`;
-      const pageNumStr = `${String(pageIndex + 1).padStart(2, "0")} / ${String(totalPages).padStart(2, "0")}`;
-      ctx.fillText(pageNumStr, paddingX, HEIGHT - 82);
-
-      ctx.textAlign = "right";
-      const footerRight = pageIndex === totalPages - 1 ? "— 本話完，感謝閱讀 —" : "向左滑動繼續閱讀 →";
-      ctx.fillText(footerRight, WIDTH - paddingX, HEIGHT - 82);
-      ctx.textAlign = "left";
-
-      return canvas.toDataURL("image/png");
-    }
-
-    let renderedImages = [];
-
-    function renderAll(scrollToPreview = false) {
-      const rawText = document.getElementById("storyInput").value;
-      const config = {
-        bookTitle: document.getElementById("bookTitle").value.trim(),
-        chapterTitle: document.getElementById("chapterTitle").value.trim(),
-        theme: document.getElementById("theme").value,
-        fontFamily: document.getElementById("fontFamily").value,
-        charsPerPage: parseInt(document.getElementById("charsPerPage").value, 10) || 285,
-        fontSize: parseInt(document.getElementById("fontSize").value, 10) || 38
-      };
-
-      const totalChars = rawText.replace(/\s/g, "").length;
-      document.getElementById("totalChars").textContent = totalChars;
-
-      const pages = splitTextIntoPages(rawText, config.charsPerPage);
-      const pageCountEl = document.getElementById("pageCount");
-      pageCountEl.textContent = pages.length;
-      pageCountEl.classList.toggle("warn", pages.length > 19);
-
-      const grid = document.getElementById("previewGrid");
-      grid.innerHTML = "";
-      renderedImages = [];
-
-      pages.forEach((paras, idx) => {
-        const dataUrl = drawPageDataUrl(paras, idx, pages.length, config);
-        const fileName = `${String(idx + 1).padStart(2, "0")}.png`;
-        renderedImages.push({ dataUrl, fileName });
-
-        const card = document.createElement("div");
-        card.className = "card-item";
-
-        const img = document.createElement("img");
-        img.src = dataUrl;
-        img.alt = fileName;
-
-        const footer = document.createElement("div");
-        footer.className = "card-footer";
-
-        const label = document.createElement("span");
-        label.textContent = `第 ${idx + 1} 張 (${fileName})`;
-
-        const dlBtn = document.createElement("button");
-        dlBtn.textContent = "儲存此張";
-        dlBtn.onclick = () => triggerDownload(dataUrl, fileName);
-
-        footer.appendChild(label);
-        footer.appendChild(dlBtn);
-        card.appendChild(img);
-        card.appendChild(footer);
-        grid.appendChild(card);
-      });
-
-      document.getElementById("statusMsg").textContent = `已生成 ${pages.length} 張 1080×1350 圖片`;
-      if (scrollToPreview) {
-        document.getElementById("previewSection").scrollIntoView({ behavior: "smooth" });
-      }
-    }
-
-    function triggerDownload(dataUrl, fileName) {
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
-    async function downloadAllSequentially() {
-      if (renderedImages.length === 0) return;
-      for (let i = 0; i < renderedImages.length; i++) {
-        triggerDownload(renderedImages[i].dataUrl, renderedImages[i].fileName);
-        await new Promise(r => setTimeout(r, 350));
-      }
-    }
-
-    ["bookTitle", "chapterTitle", "theme", "fontFamily", "charsPerPage", "fontSize", "storyInput"].forEach(id => {
-      document.getElementById(id).addEventListener("input", () => renderAll(false));
-    });
-
-    renderAll(false);
-  </script>
-</body>
-</html>
+      ctx.font = `500 24
