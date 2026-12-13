@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IG 4:5 小說輪播圖生成器（章節編號獨立版）</title>
+  <title>IG 4:5 小說輪播圖生成器（完整插畫版）</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -98,9 +98,9 @@
     .illus-item img {
       width: 36px;
       height: 45px;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: 3px;
-      background: #000;
+      background: #121316;
     }
     .illus-info { flex: 1; min-width: 0; }
     .illus-name {
@@ -250,12 +250,24 @@
     <!-- 3. 自由安插插畫 -->
     <div class="section-box">
       <div class="section-title">
-        <span>3. 自由安插插畫（自動適配 4:5）</span>
+        <span>3. 自由安插插畫</span>
       </div>
-      <label class="upload-label">
-        ＋ 從相簿／資料夾選擇插畫（可多選）
-        <input type="file" id="illusUpload" accept="image/*" multiple style="display:none;" />
-      </label>
+      <div class="row">
+        <div class="field">
+          <label>插畫顯示模式</label>
+          <select id="illusFit">
+            <option value="contain" selected>完整展示全圖（不裁切、同色留白）</option>
+            <option value="containPad">完整展示＋精緻留白邊框</option>
+            <option value="cover">滿版填滿 4:5（自動裁切超出邊緣）</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <label class="upload-label">
+            ＋ 選擇插畫（可多選）
+            <input type="file" id="illusUpload" accept="image/*" multiple style="display:none;" />
+          </label>
+        </div>
+      </div>
       <div class="illus-list" id="illusList"></div>
     </div>
 
@@ -390,7 +402,6 @@
       return lines;
     }
 
-    // 繪製極簡純文字封面（章節編號與標題上下分開排版）
     function drawMinimalCover(cfg) {
       var canvas = document.createElement("canvas");
       canvas.width = WIDTH;
@@ -401,16 +412,13 @@
       var padX = 110;
       var maxW = WIDTH - padX * 2;
 
-      // 背景
       ctx.fillStyle = t.bg;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // 極簡細外框線
       ctx.strokeStyle = t.line;
       ctx.lineWidth = 2;
       ctx.strokeRect(56, 56, WIDTH - 112, HEIGHT - 112);
 
-      // 頂部作品名稱與期數標記
       ctx.fillStyle = t.muted;
       ctx.font = "500 24px " + FONTS.sans;
       ctx.textBaseline = "top";
@@ -424,7 +432,6 @@
         ctx.textAlign = "left";
       }
 
-      // 視覺重心：磚紅短線 -> 獨立章節編號 -> 大號章節標題
       var y = 490;
       ctx.fillStyle = t.accent;
       ctx.fillRect(padX, y, 56, 5);
@@ -445,7 +452,6 @@
         y += 82;
       }
 
-      // 簡短導語
       if (cfg.coverSubtitle) {
         y += 26;
         ctx.fillStyle = t.muted;
@@ -457,7 +463,6 @@
         }
       }
 
-      // 底部極簡引導
       ctx.fillStyle = t.muted;
       ctx.font = "500 22px " + FONTS.sans;
       ctx.fillText("SWIPE TO READ →", padX, HEIGHT - 135);
@@ -465,7 +470,6 @@
       return canvas.toDataURL("image/png");
     }
 
-    // 繪製內文頁
     function drawTextPage(paras, textIdx, totalTextPages, cfg) {
       var canvas = document.createElement("canvas");
       canvas.width = WIDTH;
@@ -489,7 +493,6 @@
       ctx.textBaseline = "top";
       ctx.fillText(cfg.bookTitle || "連載小說", padX, 64);
 
-      // 頁眉右側組合：編號 · 標題
       var headerRight = [];
       if (cfg.chapterCode) headerRight.push(cfg.chapterCode);
       if (cfg.chapterTitle) headerRight.push(cfg.chapterTitle);
@@ -507,7 +510,6 @@
       ctx.stroke();
 
       var y = 152;
-      // 若沒有啟用獨立封面，第一頁正文頂部也分開顯示編號與大標題
       if (!cfg.enableCover && textIdx === 0) {
         if (cfg.chapterCode) {
           ctx.fillStyle = t.accent;
@@ -565,32 +567,60 @@
       return canvas.toDataURL("image/png");
     }
 
-    function renderIllus4x5(imgObj, bgColor) {
+    // 支援三種插畫縮放模式：完整展示(contain)、完整展示＋精緻留白(containPad)、滿版裁切(cover)
+    function renderIllus4x5(imgObj, themeObj, fitMode) {
       var canvas = document.createElement("canvas");
       canvas.width = WIDTH;
       canvas.height = HEIGHT;
       var ctx = canvas.getContext("2d");
 
-      ctx.fillStyle = bgColor || "#f2f6f7";
+      ctx.fillStyle = themeObj.bg || "#f2f6f7";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      var targetRatio = WIDTH / HEIGHT;
+      var pad = (fitMode === "containPad") ? 64 : 0;
+      var boxW = WIDTH - pad * 2;
+      var boxH = HEIGHT - pad * 2;
+      var boxRatio = boxW / boxH;
       var imgRatio = imgObj.width / imgObj.height;
       var drawW, drawH, offsetX, offsetY;
 
-      if (imgRatio > targetRatio) {
-        drawH = HEIGHT;
-        drawW = imgObj.width * (HEIGHT / imgObj.height);
-        offsetX = (WIDTH - drawW) / 2;
-        offsetY = 0;
+      if (fitMode === "cover") {
+        // 滿版填滿並裁切超出部分
+        if (imgRatio > boxRatio) {
+          drawH = boxH;
+          drawW = imgObj.width * (boxH / imgObj.height);
+          offsetX = pad + (boxW - drawW) / 2;
+          offsetY = pad;
+        } else {
+          drawW = boxW;
+          drawH = imgObj.height * (boxW / imgObj.width);
+          offsetX = pad;
+          offsetY = pad + (boxH - drawH) / 2;
+        }
       } else {
-        drawW = WIDTH;
-        drawH = imgObj.height * (WIDTH / imgObj.width);
-        offsetX = 0;
-        offsetY = (HEIGHT - drawH) / 2;
+        // contain 或 containPad：完整保留整張插畫不裁切
+        if (imgRatio > boxRatio) {
+          drawW = boxW;
+          drawH = imgObj.height * (boxW / imgObj.width);
+          offsetX = pad;
+          offsetY = pad + (boxH - drawH) / 2;
+        } else {
+          drawH = boxH;
+          drawW = imgObj.width * (boxH / imgObj.height);
+          offsetX = pad + (boxW - drawW) / 2;
+          offsetY = pad;
+        }
       }
 
       ctx.drawImage(imgObj, offsetX, offsetY, drawW, drawH);
+
+      // 若選「完整展示＋精緻留白邊框」，在插畫周圍畫一條極細畫框線
+      if (fitMode === "containPad") {
+        ctx.strokeStyle = themeObj.line;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(offsetX, offsetY, drawW, drawH);
+      }
+
       return canvas.toDataURL("image/png");
     }
 
@@ -664,6 +694,7 @@
         enableCover: document.getElementById("enableCover").checked,
         coverTag: document.getElementById("coverTag").value.trim(),
         coverSubtitle: document.getElementById("coverSubtitle").value.trim(),
+        illusFit: document.getElementById("illusFit").value,
         charsPerPage: parseInt(document.getElementById("charsPerPage").value, 10) || 285,
         fontSize: parseInt(document.getElementById("fontSize").value, 10) || 38
       };
@@ -690,14 +721,14 @@
       }
 
       var finalSlides = [];
-      var themeBg = (THEMES[cfg.theme] || THEMES.lrtMist).bg;
+      var themeObj = THEMES[cfg.theme] || THEMES.lrtMist;
 
       for (var a = 0; a < illustrations.length; a++) {
         if (illustrations[a].afterPage === 0) {
           finalSlides.push({
             type: "illus",
             label: "插畫 · " + illustrations[a].name,
-            dataUrl: renderIllus4x5(illustrations[a].imgObj, themeBg)
+            dataUrl: renderIllus4x5(illustrations[a].imgObj, themeObj, cfg.illusFit)
           });
         }
       }
@@ -710,7 +741,7 @@
             finalSlides.push({
               type: "illus",
               label: "插畫 · " + illustrations[b].name,
-              dataUrl: renderIllus4x5(illustrations[b].imgObj, themeBg)
+              dataUrl: renderIllus4x5(illustrations[b].imgObj, themeObj, cfg.illusFit)
             });
           }
         }
@@ -721,7 +752,7 @@
           finalSlides.push({
             type: "illus",
             label: "插畫 · " + illustrations[c].name,
-            dataUrl: renderIllus4x5(illustrations[c].imgObj, themeBg)
+            dataUrl: renderIllus4x5(illustrations[c].imgObj, themeObj, cfg.illusFit)
           });
         }
       }
@@ -831,7 +862,7 @@
     document.getElementById("btnPreview").onclick = function() { renderAll(true); };
     document.getElementById("btnDownloadAll").onclick = downloadAll;
 
-    var inputs = ["bookTitle", "chapterCode", "chapterTitle", "theme", "fontFamily", "enableCover", "coverTag", "coverSubtitle", "charsPerPage", "fontSize", "storyInput"];
+    var inputs = ["bookTitle", "chapterCode", "chapterTitle", "theme", "fontFamily", "enableCover", "coverTag", "coverSubtitle", "illusFit", "charsPerPage", "fontSize", "storyInput"];
     for (var k = 0; k < inputs.length; k++) {
       var el = document.getElementById(inputs[k]);
       el.addEventListener("input", function() { renderAll(false); });
